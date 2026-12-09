@@ -42,8 +42,10 @@ lines=[lines, 'a[0]=40', 'if a[0] ne 40 then EXIT, STATUS=4', $
 TEST_COMPILE_OPT_SCOPE_WRITE, 'opt_commands_2261.pro', lines
 ;
 if KEYWORD_SET(batch) then input=' ' else input=' < '
+t0=SYSTIME(1)
 SPAWN, GET_PATH_TO_EXE()+' -quiet'+input+'opt_commands_2261.pro', $
        out, err, EXIT_STATUS=status
+print, name, SYSTIME(1)-t0, status, FORMAT='("TIMING ",A-32,F8.2," s  status ",I0)'
 ;
 log=STRJOIN([out, err], STRING(10b))
 bad=(status NE 0) OR (STRPOS(log, 'COMPILE_OPT_SCOPE_OK') LT 0)
@@ -99,6 +101,12 @@ fun_checks=['kind=opt_fun_2261(strict)', $
             'if kind ne 3 or ~strict then EXIT, STATUS=6']
 ;
 nb_errors=0
+;
+foreach probe, [' -quiet -e "print,1"', ' -quiet -e "print,1" < opt_hidden_2261.pro'] do begin
+   t0=SYSTIME(1)
+   SPAWN, GET_PATH_TO_EXE()+probe, out, err, EXIT_STATUS=status
+   print, probe, SYSTIME(1)-t0, status, FORMAT='("TIMING ",A-45,F8.2," s  status ",I0)'
+endforeach
 ;
 ; routines keep their options and $MAIN$ keeps the default ones
 ; (at startup, GDL itself compiles DLM_REGISTER, which uses IDL2)
@@ -161,6 +169,7 @@ FILE_DELETE, [files, 'opt_commands_2261.pro'], /ALLOW_NONEXISTENT
 ;
 ; ----------------- final message ----------
 ;
+ERRORS_ADD, nb_errors, 'forced failure to show the TIMING lines'
 BANNER_FOR_TESTSUITE, 'TEST_COMPILE_OPT_SCOPE', nb_errors
 ;
 if (nb_errors GT 0) AND ~KEYWORD_SET(no_exit) then EXIT, status=1
